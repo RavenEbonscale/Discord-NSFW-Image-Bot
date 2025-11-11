@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="stylesheet" href="/css/style.css" />
+    <style>
+      /* Local styles for hover and lightbox */
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+      .post { border-radius: 8px; overflow: hidden; background: rgba(255,255,255,0.02); transition: transform .18s ease, box-shadow .18s ease; }
+      .post:hover { transform: translateY(-6px) scale(1.02); box-shadow: 0 10px 30px rgba(0,0,0,0.35); }
+      .post img { width: 100%; height: 180px; object-fit: cover; display: block; cursor: zoom-in; transition: transform .18s ease, filter .18s ease; }
+      .post img:hover { transform: scale(1.03); filter: brightness(1.03); }
+
+      /* Lightbox styles (animated open/close) */
+      #lightbox {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 260ms ease;
+      }
+      #lightbox.visible { pointer-events: auto; opacity: 1; }
+
+      #lightbox .backdrop {
+        position: absolute; inset: 0; background: rgba(0,0,0,0.75);
+        opacity: 0; transition: opacity 260ms ease;
+      }
+      #lightbox.visible .backdrop { opacity: 1; }
+
+      #lightbox .content {
+        position: relative;
+        max-width: 92vw;
+        max-height: 92vh;
+        z-index: 2;
+        display:flex;
+        flex-direction:column;
+        align-items:center;
+        transform: scale(.96);
+        opacity: 0;
+        transition: transform 260ms cubic-bezier(.2,.9,.2,1), opacity 220ms ease;
+      }
+      #lightbox.visible .content { transform: scale(1); opacity: 1; }
+
+      #lightbox img { max-width: 100%; max-height: 80vh; border-radius: 8px; box-shadow: 0 20px 50px rgba(0,0,0,0.6); }
+      #lightbox .caption { margin-top: 8px; color: #ddd; font-size: 13px; }
+      #lightbox .caption a { color: #9fd3ff; text-decoration: underline; }
+      #lightbox .close { position: absolute; top: -10px; right: -10px; background: #111; color:#fff; border:0; width:36px; height:36px; border-radius:50%; cursor:pointer; box-shadow: 0 6px 18px rgba(0,0,0,0.5); }
+      @media (max-width: 520px) { .post img { height: 140px; } }
+    </style>
+    <title>U18 Parser</title>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header"><h1>U18 Link Parser</h1></div>
+
+      <div class="card">
+        <form method="post" action="/u18/parse" class="search-form">
+          <input name="url" type="text" placeholder="Enter page URL to parse (or leave empty to paste HTML)" />
+          <button class="btn" type="submit">Fetch & Parse</button>
+        </form>
+        <div style="margin-top:12px">
+          <form method="post" action="/u18/parse">
+            <textarea name="html" rows="8" style="width:100%;background:var(--glass);border-radius:6px;padding:8px;color:inherit" placeholder="Or paste raw HTML here"></textarea>
+            <div style="margin-top:8px"><button class="btn" type="submit">Parse HTML</button></div>
+          </form>
+        </div>
+      </div>
+
+      <% if (error) { %>
+        <div class="card alert error"><strong>Error:</strong> <%= error %></div>
+      <% } %>
+
+      <% if (urls && urls.length) { %>
+        <div class="card">
+          <h3>Found <%= urls.length %> unique image URLs from <%= source %></h3>
+          <div class="grid">
+            <% urls.forEach(function(u){ %>
+              <article class="post">
+                <a href="<%= u %>" target="_blank" rel="noopener noreferrer"><img src="<%= u %>" alt="preview"/></a>
+                <div class="meta"><a href="<%= u %>" target="_blank"><%= u %></a></div>
+              </article>
+            <% }); %>
+          </div>
+        </div>
+      <% } else if (urls && urls.length === 0) { %>
+        <div class="card empty">No image URLs found.</div>
+      <% } %>
+    </div>
+    <!-- Lightbox markup -->
+    <div id="lightbox" aria-hidden="true">
+      <div class="backdrop" id="lb-backdrop"></div>
+      <div class="content" role="dialog" aria-modal="true">
+        <button class="close" id="lb-close" aria-label="Close">✕</button>
+        <img id="lb-img" src="" alt="Expanded preview" />
+        <div class="caption"><a id="lb-link" href="#" target="_blank" rel="noopener noreferrer">Open original</a></div>
+      </div>
+    </div>
+
+    <script>
+      (function(){
+        const lightbox = document.getElementById('lightbox');
+        const lbImg = document.getElementById('lb-img');
+        const lbLink = document.getElementById('lb-link');
+        const lbClose = document.getElementById('lb-close');
+        const lbBackdrop = document.getElementById('lb-backdrop');
+
+        function openLightbox(src) {
+          lbImg.src = src;
+          lbLink.href = src;
+          // force reflow for consistent transitions (no-op if already hidden)
+          void lightbox.offsetWidth;
+          lightbox.classList.add('visible');
+          lightbox.setAttribute('aria-hidden', 'false');
+        }
+
+        function closeLightbox() {
+          lightbox.classList.remove('visible');
+          lightbox.setAttribute('aria-hidden', 'true');
+          // Wait for the content transition to finish before clearing the src to avoid flicker
+          const contentEl = lightbox.querySelector('.content');
+          let cleaned = false;
+          function onEnd(e) {
+            if (cleaned) return;
+            cleaned = true;
+            lbImg.src = '';
+            contentEl.removeEventListener('transitionend', onEnd);
+          }
+          contentEl.addEventListener('transitionend', onEnd);
+          // Fallback: ensure we clear after 500ms if transitionend doesn't fire
+          setTimeout(() => { if (!cleaned) { cleaned = true; lbImg.src = ''; contentEl.removeEventListener('transitionend', onEnd); } }, 600);
+        }
+
+        // Attach click handlers to grid images
+        document.querySelectorAll('.grid .post a').forEach(a => {
+          a.addEventListener('click', function(e){
+            // If user held ctrl/meta or middle-click, allow opening in new tab
+            if (e.ctrlKey || e.metaKey || e.button === 1) return;
+            e.preventDefault();
+            const src = this.getAttribute('href');
+            openLightbox(src);
+          });
+        });
+
+        lbClose.addEventListener('click', closeLightbox);
+        lbBackdrop.addEventListener('click', closeLightbox);
+
+        document.addEventListener('keydown', function(e){
+          if (e.key === 'Escape') closeLightbox();
+        });
+      })();
+    </script>
+  </body>
+</html>

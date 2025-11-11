@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="stylesheet" href="/css/style.css" />
+    <title>Admin Login</title>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>Admin Login</h1>
+      </div>
+
+      <% if (msg) { %>
+        <div class="card alert error"><%= msg %></div>
+      <% } %>
+
+      <div class="card">
+        <form method="post" action="/admin/login" style="display:flex;flex-direction:column;gap:8px">
+          <input name="username" placeholder="Username" />
+          <input name="password" placeholder="Password" type="password" />
+          <div style="display:flex;gap:8px">
+            <button class="btn" type="submit">Login</button>
+            <a class="btn secondary" href="/">Home</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </body>
+</html>

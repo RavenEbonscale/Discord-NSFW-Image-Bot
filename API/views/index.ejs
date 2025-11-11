@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <link rel="stylesheet" href="/css/style.css">
+        <title><%= title || 'Discord Bot API' %></title>
+        <link rel="icon" type="ico" href="/favicon.ico">
+        <style>
+            /* Small self-contained enhancements to complement style.css */
+            :root{--accent:#7c3aed;--muted:#9ca3af;--card:#0b1220}
+            body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial; background:linear-gradient(180deg,#071124 0%, #07192a 60%); color:#e6eef8; margin:0}
+            .wrap{max-width:1200px;margin:28px auto;padding:20px}
+            .hero{display:flex;gap:24px;align-items:center}
+            .hero .left{flex:1}
+            .logo{width:84px;height:84px;border-radius:14px;background:linear-gradient(135deg,var(--accent),#0ea5a9);display:flex;align-items:center;justify-content:center;font-weight:700;color:white;font-size:28px;box-shadow:0 8px 30px rgba(0,0,0,.6)}
+            h1{margin:0 0 8px 0;font-size:28px}
+            .lead{color:var(--muted);margin:0 0 18px}
+            .cta-row{display:flex;gap:12px;align-items:center}
+            .btn{background:var(--accent);color:white;padding:10px 14px;border-radius:8px;border:0;cursor:pointer;font-weight:600;box-shadow:0 8px 20px rgba(124,58,237,.12);}
+            .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,.06);color:var(--muted)}
+            .stats{display:flex;gap:12px;margin-top:16px}
+            .stat{background:rgba(255,255,255,0.02);padding:12px;border-radius:10px;min-width:120px;text-align:center}
+            .stat .num{font-size:18px;font-weight:700}
+
+            /* Cards grid */
+            .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:26px}
+            .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:16px;border-radius:12px;box-shadow:0 10px 30px rgba(2,6,23,.6);border:1px solid rgba(255,255,255,0.02)}
+            .card h3{margin:0 0 8px}
+            .card p{margin:0;color:var(--muted);font-size:14px}
+
+            footer{margin-top:32px;padding:18px 0;color:var(--muted);font-size:13px;text-align:center}
+
+            /* small interactions */
+            .card:hover{transform:translateY(-6px);transition:transform .18s ease}
+            @media (max-width:720px){.hero{flex-direction:column;align-items:flex-start}.logo{width:72px;height:72px}}
+        </style>
+    </head>
+    <body>
+        <div class="wrap">
+            <header class="hero">
+                <div class="logo">DB</div>
+                <div class="left">
+                    <h1><%= pageName || 'Discord Bot Control' %></h1>
+                    <p class="lead">Manage the API, preview results, and run utilities — lightweight dashboard for local development.</p>
+
+                    <div class="cta-row">
+                        <button class="btn" id="open-e621">Search e621</button>
+                        <button class="btn ghost" id="open-u18">Run U18 parser</button>
+                        <a class="btn ghost" href="/admin" style="text-decoration:none;display:inline-flex;align-items:center;">Admin</a>
+                    </div>
+
+                    <div class="stats" aria-hidden>
+                        <div class="stat"><div class="num"></div><div class="muted">Last fetch</div></div>
+                        <div class="stat"><div class="num">Docker</div><div class="muted">Compose dev ready</div></div>
+                        <div class="stat"><div class="num">Keytar</div><div class="muted"><%= (typeof keytarAvailable !== 'undefined' && keytarAvailable) ? 'available' : 'not installed' %></div></div>
+                    </div>
+                </div>
+            </header>
+
+            <section class="grid" aria-label="Quick actions">
+                <article class="card">
+                    <h3>Search e621 (JSON)</h3>
+                    <p>Use the proxy endpoint to query e621 and return JSON results for rendering or bot consumption.</p>
+                    <div style="margin-top:10px"><code>/e621/posts?tags=cat&amp;limit=5</code></div>
+                </article>
+
+                <article class="card">
+                    <h3>Preview e621 (Web)</h3>
+                    <p>Render results using the built-in EJS view to quickly preview images and tags.</p>
+                    <div style="margin-top:10px"><a class="btn" href="/e621?tags=rating:safe" style="text-decoration:none;">Open viewer</a></div>
+                </article>
+
+                <article class="card">
+                    <h3>U18 Parser</h3>
+                    <p>Parse a page or paste HTML to extract image links for batch-processing or review.</p>
+                    <div style="margin-top:10px"><a class="btn ghost" href="/u18" style="text-decoration:none;">Open Parser</a></div>
+                </article>
+
+                <article class="card">
+                    <h3>Webcrawler</h3>
+                    <p>Lightweight crawler included in the repo — run from <code>webcrawler/</code> to gather links for analysis.</p>
+                    <div style="margin-top:10px"><a class="btn ghost" href="/" style="text-decoration:none;">Docs</a></div>
+                </article>
+            </section>
+
+            <footer>
+                <div>Made for local development • Set <code>E621_USER_AGENT</code> before using e621 endpoints</div>
+            </footer>
+        </div>
+
+        <script>
+            // small client interactions
+            document.getElementById('open-e621').addEventListener('click', function(){
+                const tags = prompt('Enter e621 tags (example: rating:explicit fox):', 'rating:safe');
+                if (tags) window.location = '/e621?tags=' + encodeURIComponent(tags) + '&limit=6';
+            });
+            document.getElementById('open-u18').addEventListener('click', function(){ window.location = '/u18' });
+        </script>
+    </body>
+</html>

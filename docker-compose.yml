@@ -1,0 +1,97 @@
+version: '3.9'
+
+services:
+  api:
+    build:
+      context: ./API
+      dockerfile: Dockerfile
+    container_name: discordbot_api
+    env_file:
+      - ./API/.env
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./API:/usr/src/app:delegated
+      - /usr/src/app/node_modules
+    restart: unless-stopped
+    depends_on:
+      - redis
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:5000/ || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  bot:
+    build:
+      context: ./bot
+      dockerfile: Dockerfile
+    container_name: discordbot_bot
+    env_file:
+      - ./bot/.env
+    depends_on:
+      - api
+      - redis
+    volumes:
+      - ./bot:/usr/src/app:delegated
+      - /usr/src/app/node_modules
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"process.exit(0)\" || exit 1"]
+      interval: 1m
+      timeout: 10s
+      retries: 3
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  redis:
+    image: redis:7-alpine
+    container_name: discordbot_redis
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    volumes:
+      - redis-data:/data
+
+  mongodb:
+    image: mongo:6.0-bullseye
+    container_name: discordbot_mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb-data:/data/db
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: example
+    healthcheck:
+      test: ["CMD", "mongo", "--eval", "db.adminCommand('ping')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  redis-data:
+
+# Optional convenience commands (compose override files can be used for dev/test)
+# Usage examples:
+#  docker compose up --build           # build and run both api + bot
+#  docker compose up api               # run only the API
+#  docker compose up -d                # run in background
+#  docker compose up --force-recreate  # recreate containers
+
+# Notes:
+# - Put secrets (DISCORD_TOKEN, E621_USERNAME, E621_API_KEY, etc.) into ./bot/.env and ./API/.env
+# - Each service expects a Dockerfile in its folder. If you prefer to run via node image directly,
+#   replace the `build:` sections with `image: node:20-alpine` and adjust `command:` to `npm start`.

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="stylesheet" href="/css/style.css" />
+    <title>Admin Panel</title>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>Admin Panel</h1>
+        <div>
+          <small class="muted">Keytar available: <strong><%= keytarAvailable ? 'yes' : 'no' %></strong></small>
+          &nbsp; &nbsp;
+          <a class="btn secondary" href="/admin/logout">Logout</a>
+        </div>
+      </div>
+
+      <% if (status && msg) { %>
+        <div class="card alert <%= status === 'success' ? 'success' : 'error' %>" style="margin-bottom:12px;">
+          <strong><%= status === 'success' ? 'Success' : 'Error' %>:</strong> <span style="margin-left:8px"><%= msg %></span>
+        </div>
+      <% } %>
+
+      <div class="card">
+        <h2>e621 Credentials</h2>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <form method="post" action="/admin/save" class="search-form" style="margin:0;">
+            <input id="username" name="username" placeholder="Username" value="<%= creds.username %>" />
+            <input id="api_key" name="api_key" placeholder="API Key" value="<%= creds.api_key %>" />
+            <button class="btn" type="submit">Save & Test</button>
+          </form>
+          <form method="post" action="/admin/delete" style="display:inline-block;margin:0">
+            <button class="btn secondary" id="deleteBtn" type="submit">Delete</button>
+          </form>
+        </div>
+      </div>
+
+      <div style="margin-top:12px" class="muted">
+        <p>Note: This panel is protected by an admin token. Set <code>ADMIN_TOKEN</code> in your environment. To access, include the header <code>X-ADMIN-TOKEN</code> or query param <code>?admin_token=...</code>.</p>
+      </div>
+    </div>
+
+    <script>
+      // Prevent accidental deletion; confirm first
+      const deleteForm = document.querySelector('form[action="/admin/delete"]');
+      if (deleteForm) {
+        deleteForm.addEventListener('submit', function (e) {
+          if (!confirm('Delete stored credentials from the OS keychain? This cannot be undone.')) {
+            e.preventDefault();
+          }
+        });
+      }
+
+      // Toggle showing API key on focus (masked in value). Click to reveal full value if present.
+      const apiKeyInput = document.getElementById('api_key');
+      if (apiKeyInput) {
+        apiKeyInput.addEventListener('focus', function () {
+          // If masked (contains *), clear so admin can paste new key
+          if (this.value && this.value.indexOf('*') !== -1) this.value = '';
+        });
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <link rel="stylesheet" href="/css/style.css">
+        <title><%= title %></title>
+    </head>
+    <body>
+        <div class="container">
+            <div class="header">
+                <h1>Rule34 Search</h1>
+                <div class="help">
+                    <small class="muted">Use tags like <code>rating:safe</code> or <code>cat</code>. </small>
+                </div>
+            </div>
+   <div class="card">
+    <form class="search-form" method="post" action="/r34/search">
+        <input type="text" id="tags" name="tags" placeholder="tags (e.g. rating:safe cat)" value="<%= (meta && meta.tags) || '' %>">
+        <input type="number" id="limit" name="limit" min="1" max="100" value="5">
+        <button class="btn" type="submit">Search</button>
+
+    </form>
+<% if (meta && meta.error){ %>
+<div class="card" style="border-left: 4px solid var(--danger); margin-bottom:12px; padding:12px">
+    <strong>Error:</strong><span style="color:var(--danger)"><%= meta.error %></span>   
+</div>
+<% } %>
+   </div>
+<div class="results">
+<% if(posts && posts.length){ %>
+    <div class="grid">
+        <% posts.forEach(function(post){ %>
+            <article class="post card">
+                <% if (post) { %>
+                    <a href="<%= post && post.preview_url ? post.file_url  : '#' %>" target="_blank" rel="noopener noreferrer">
+                        <img src="<%= post.preview_url %>" alt="post preview">
+                    </a>
+                <% } else if (post.file && post.file.url) { %>
+                    <a href="<%= post.file_url %>" target="_blank" rel="noopener noreferrer">
+                        <img src="<%= post.file_url %>" alt="post file">
+                    </a>
+                <% } else { %>
+                    <div style="height:160px;display:flex;align-items:center;justify-content:center;color:var(--muted)">No preview</div>
+                <% } %>
+
+                <div class="meta">
+                    <h3>Post #<%= post.id %></h3>
+                    <div class="tags">
+                        <% if (post.tags) { %>
+                            <% post.tags.split(" ").slice(0,8).forEach(function(t){ %>
+                                <span class="tag"><%= t %></span>
+                            <% }) %>
+                        <% } %>
+                    </div>
+                </div>
+            </article>
+        <% }); %>
+    </div>
+<%}%>
+</div>
+
+</div>
+
+    </body>
+</html>
