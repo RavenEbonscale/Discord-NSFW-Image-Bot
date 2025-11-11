@@ -1,0 +1,21 @@
+FROM node:20-alpine
+
+# Development image for the bot service (small, with build deps)
+ENV NODE_ENV=development
+
+WORKDIR /usr/src/app
+
+# Install basic build tools for any native modules
+RUN apk add --no-cache python3 make g++ git
+
+# Copy package files and install all dependencies (including dev)
+COPY package*.json ./
+RUN npm ci
+
+# Copy source
+COPY . .
+
+EXPOSE 3000
+
+# Start with nodemon so changes restart the bot automatically
+CMD ["npx", "nodemon", "--watch", ".", "--ext", "js", "--delay", "250ms", "--exec", "node index.js"]
